@@ -313,6 +313,11 @@ def handle_event(event):
                     if check_win():
                         print("MENANG:", player)
                         game_over = True
+
+                    elif is_full():
+                        print("SERI!")
+                        game_over = True
+
                     else:
                         player = "O" if player == "X" else "X"
                         giliran_text = "Giliran: X" if player == "X" else "Giliran: O"
@@ -326,6 +331,11 @@ def handle_event(event):
                         if check_win():
                             print("AI MENANG")
                             game_over = True
+                            
+                        elif is_full():
+                            print("SERI!")
+                            game_over = True
+
                         else:
                             player = "X"
                             giliran_text = "Giliran: X"
