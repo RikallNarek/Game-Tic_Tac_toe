@@ -1,0 +1,13 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pygame / OS temporary files
+.DS_Store
+Thumbs.db
+
+# IDE or Antigravity logs/metadata if any
+.agents/
+.vscode/
+*.log
