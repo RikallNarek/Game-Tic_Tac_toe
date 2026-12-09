@@ -26,6 +26,17 @@ MENU_ACCENT_HOVER = (119, 160, 255)
 MENU_DANGER = (224, 82, 103)
 MENU_DANGER_HOVER = (247, 105, 125)
 
+# Palet khusus papan permainan dan panel informasi
+GAME_BG = (10, 16, 32)
+GAME_CELL = (24, 35, 61)
+GAME_CELL_BORDER = (48, 67, 101)
+GAME_TEXT = (238, 245, 255)
+GAME_MUTED = (151, 169, 199)
+GAME_CYAN = (72, 211, 232)
+GAME_X = (87, 157, 255)
+GAME_O = (255, 111, 145)
+GAME_SUCCESS = (90, 220, 165)
+
 giliran_text = "Giliran: X"
 giliran_color = BLUE
 board = [["" for _ in range(3)] for _ in range(3)]
@@ -104,47 +115,92 @@ def draw_menu():
 
 
 def draw_LEVEL_menu():
-    screen.fill(WHITE)
-    text1 = FONT.render("MUDAH", True, BLACK)
-    text2 = FONT.render("SEDANG", True, BLACK)
-    text3 = FONT.render("SULIT", True, BLACK)
-    screen.blit(text1, (130, 120))
-    screen.blit(text2, (130, 200))
-    screen.blit(text3, (130, 280))
+    screen.fill(GAME_BG)
+    panel = pygame.Rect(28, 45, 344, 410)
+    pygame.draw.rect(screen, MENU_PANEL, panel, border_radius=22)
+    pygame.draw.rect(screen, GAME_CELL_BORDER, panel, width=2, border_radius=22)
+
+    title_font = pygame.font.SysFont(None, 38, bold=True)
+    subtitle_font = pygame.font.SysFont(None, 22)
+    button_font = pygame.font.SysFont(None, 30, bold=True)
+    title = title_font.render("PILIH LEVEL AI", True, GAME_TEXT)
+    screen.blit(title, title.get_rect(center=(WIDTH // 2, 88)))
+    subtitle = subtitle_font.render("TENTUKAN TANTANGANMU", True, GAME_MUTED)
+    screen.blit(subtitle, subtitle.get_rect(center=(WIDTH // 2, 116)))
+
+    mouse = pygame.mouse.get_pos()
+    level_buttons = [
+        (pygame.Rect(100, 135, 200, 52), "MUDAH"),
+        (pygame.Rect(100, 215, 200, 52), "SEDANG"),
+        (pygame.Rect(100, 295, 200, 52), "SULIT"),
+    ]
+    for rect, label in level_buttons:
+        draw_menu_button(rect, label, mouse, MENU_ACCENT, MENU_ACCENT_HOVER, button_font)
+
+    hint = subtitle_font.render("PILIH SALAH SATU LEVEL", True, GAME_MUTED)
+    screen.blit(hint, hint.get_rect(center=(WIDTH // 2, 390)))
 
 
 def draw_board():
-    screen.fill(WHITE)
+    screen.fill(GAME_BG)
 
-    for i in range(1, 3):
-        pygame.draw.line(screen, BLACK, (0, i * 133), (400, i * 133), 4)
-        pygame.draw.line(screen, BLACK, (i * 133, 0), (i * 133, 400), 4)
+    # Papan 3x3 dengan ukuran sel dan jarak yang konsisten.
+    cell_size = 123
+    cell_offset = 5
 
     for r in range(3):
         for c in range(3):
+            x = c * 133 + cell_offset
+            y = r * 133 + cell_offset
+            cell_rect = pygame.Rect(x, y, cell_size, cell_size)
+            pygame.draw.rect(screen, GAME_CELL, cell_rect, border_radius=16)
+            pygame.draw.rect(screen, GAME_CELL_BORDER, cell_rect, width=2, border_radius=16)
+
+            center = (x + cell_size // 2, y + cell_size // 2)
             if board[r][c] == "X":
-                pygame.draw.line(screen, RED, (c * 133 + 20, r * 133 + 20), (c * 133 + 110, r * 133 + 110), 6)
-                pygame.draw.line(screen, RED, (c * 133 + 110, r * 133 + 20), (c * 133 + 20, r * 133 + 110), 6)
+                arm = 34
+                pygame.draw.line(screen, GAME_X,
+                                 (center[0] - arm, center[1] - arm),
+                                 (center[0] + arm, center[1] + arm), 9)
+                pygame.draw.line(screen, GAME_X,
+                                 (center[0] + arm, center[1] - arm),
+                                 (center[0] - arm, center[1] + arm), 9)
             elif board[r][c] == "O":
-                pygame.draw.circle(screen, BLUE, (c * 133 + 66, r * 133 + 66), 40, 6)
+                pygame.draw.circle(screen, GAME_O, center, 38, 9)
 
     if winner_line:
-        pygame.draw.line(screen, GREEN, winner_line[0], winner_line[1], 8)
+        pygame.draw.line(screen, GAME_SUCCESS, winner_line[0], winner_line[1], 8)
 
+    # Panel informasi untuk giliran dan mode permainan.
+    info_panel = pygame.Rect(16, 414, 208, 68)
+    pygame.draw.rect(screen, MENU_PANEL, info_panel, border_radius=13)
+    pygame.draw.rect(screen, GAME_CELL_BORDER, info_panel, width=2, border_radius=13)
+
+    turn_label = "PERMAINAN SELESAI" if game_over else f"GILIRAN {player}"
+    turn_color = GAME_SUCCESS if game_over else (GAME_X if player == "X" else GAME_O)
+    turn_font = pygame.font.SysFont(None, 25, bold=True)
+    detail_font = pygame.font.SysFont(None, 20)
+    turn_surface = turn_font.render(turn_label, True, turn_color)
+    screen.blit(turn_surface, (28, 425))
+
+    if game_over:
+        winner = check_winner()
+        detail = "HASIL: SERI" if winner is None else f"PEMENANG: {winner}"
+    else:
+        detail = "MODE: LAWAN AI" if ai_mode else "MODE: 2 PLAYER"
+    detail_surface = detail_font.render(detail, True, GAME_MUTED)
+    screen.blit(detail_surface, (28, 454))
+
+    # Koordinat tombol kembali dipertahankan untuk kompatibilitas tes.
     global btn_back
     mouse = pygame.mouse.get_pos()
     btn_back = pygame.Rect(240, 430, 140, 45)
-    color_back = RED if btn_back.collidepoint(mouse) else BLACK
-    pygame.draw.rect(screen, color_back, btn_back, 2)
-    txt_back = pygame.font.SysFont(None, 30).render("KEMBALI", True, color_back)
-    screen.blit(txt_back, (265, 442))
-
-    status_str = f"LVL: {ai_level}" if ai_mode else "2 PLAYER"
-    if game_over:
-        status_str = "SERI!" if not winner_line else "SELESAI!"
-
-    level_text = FONT.render(status_str, True, BLACK)
-    screen.blit(level_text, (10, 440))
+    back_color = MENU_DANGER_HOVER if btn_back.collidepoint(mouse) else MENU_DANGER
+    pygame.draw.rect(screen, MENU_PANEL, btn_back, border_radius=12)
+    pygame.draw.rect(screen, back_color, btn_back, width=2, border_radius=12)
+    back_font = pygame.font.SysFont(None, 26, bold=True)
+    back_surface = back_font.render("KEMBALI", True, GAME_TEXT)
+    screen.blit(back_surface, back_surface.get_rect(center=btn_back.center))
 
 
 def check_win():
@@ -353,8 +409,6 @@ def run_game():
             pygame.display.update()
         else:
             draw_board()
-            text_surface = FONT.render(giliran_text, True, giliran_color)
-            screen.blit(text_surface, (20, 20))
             pygame.display.update()
 
 
